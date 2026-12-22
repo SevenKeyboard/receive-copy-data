@@ -58,7 +58,7 @@ public sealed unsafe class ReceiveCopyData : IDisposable
     public nint Hwnd { get; }
     public int MaxNesting { get; private set; }
 
-    /// <summary>Only raises the shared nesting limit. Like AHK, the sign is ignored; zero changes nothing.</summary>
+    /// <summary>Only raises the shared nesting limit. The sign is ignored; zero changes nothing.</summary>
     public void SetMaxNesting(int maxNesting)
     {
         CheckAccess();
@@ -102,7 +102,7 @@ public sealed unsafe class ReceiveCopyData : IDisposable
 
         Native.CopyData* data = (Native.CopyData*)parameter;
         if (!_subscriptions.TryGetValue(data->DataId, out CopyDataSubscription? subscription))
-            return 1; // Original unregistered dwData response.
+            return 1; // Response for an unregistered dwData.
 
         // A span cannot represent these malformed/unrepresentable native payloads.
         if (data->ByteCount > int.MaxValue || (data->ByteCount != 0 && data->Data == null))
