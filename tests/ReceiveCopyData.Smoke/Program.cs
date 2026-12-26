@@ -209,6 +209,22 @@ internal static class Program
         Check(Native.Send(target, 1, []) == 77, "callback can finish after HWND destruction");
         Check(destroying.Completion.IsCompletedSuccessfully, "NCDESTROY completes active subscription after return");
         Throws<ObjectDisposedException>(() => dying.Register(2, (_, _, _) => 1), "destroyed receiver rejects registration");
+
+        foreach (bool throws in new[] { false, true })
+        {
+            using var closing = new TestWindow();
+            using var attached = new ReceiveCopyData(closing.Hwnd);
+            using var last = attached.Register(1, (_, _, _) =>
+            {
+                closing.Destroy();
+                if (throws)
+                    throw failure;
+                return null;
+            });
+            Check(Native.Send(closing.Hwnd, 1, []) == 0, "no chain after nested destruction");
+            Check(throws ? ReferenceEquals(ObserveError(last.Completion), failure) : last.Completion.IsCompletedSuccessfully,
+                "destroyed receiver preserves the callback outcome");
+        }
     }
 
     private static void ThreadsAndDestruction()

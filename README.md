@@ -1,6 +1,6 @@
 # ReceiveCopyData
 
-WM_COPYDATA dispatch for .NET 10 on Windows. Version **2.0.0**, namespace
+WM_COPYDATA dispatch for .NET 10 on Windows. Version **2.0.1**, namespace
 `SevenKeyboard`, compatible with NativeAOT x64/x86.
 
 ```csharp
@@ -30,7 +30,9 @@ Callbacks run synchronously on the window's owning thread. The span borrows the
 message's original bytes, with no automatic copy, decoding, or terminator removal.
 It is valid only during the callback. Metadata retains native pointer width. The sender is the native HWND.
 A non-null `nint?` reply handles the message, including 0; null continues the
-existing window's message processing. An unregistered data ID returns 1.
+existing window's message processing. If the callback destroys that window,
+there is no remaining chain and a null reply or exception returns 0.
+An unregistered data ID returns 1.
 
 `Register(dataId, callback)` replaces the previous registration for that ID.
 Dispose the returned `CopyDataSubscription`, or call `Unregister(dataId)`, to

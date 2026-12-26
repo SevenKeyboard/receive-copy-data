@@ -140,8 +140,15 @@ public sealed unsafe class ReceiveCopyData : IDisposable
                 _ = Native.RemoveWindowSubclass(hwnd, &WindowProcedure, SubclassId);
                 receiver.CompleteDetach();
             }
-            else if (message == WmCopyData && receiver.Receive(wParam, lParam) is nint reply)
-                return reply;
+            else if (message == WmCopyData)
+            {
+                if (receiver.Receive(wParam, lParam) is nint reply)
+                    return reply;
+                // A nested destroy can finish before the callback returns or throws.
+                // Explicit detach alone must still chain to the surviving window.
+                if (Native.GetWindowThreadProcessId(hwnd, out _) != receiver._threadId)
+                    return 0;
+            }
         }
         return Native.DefSubclassProc(hwnd, message, wParam, lParam);
     }
